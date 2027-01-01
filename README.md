@@ -70,3 +70,7 @@ show_shadow: false
 ## License
 
 [MIT](LICENSE)
+
+## Support
+
+If you find this card useful, you can support its development on [Ko-fi](https://ko-fi.com/friedmann77) or via [PayPal](https://www.paypal.me/friedmann77).
