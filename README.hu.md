@@ -70,3 +70,7 @@ show_shadow: false
 ## Licenc
 
 [MIT](LICENSE)
+
+## Támogatás
+
+Ha hasznosnak találod a kártyát, a fejlesztést a [Ko-fi](https://ko-fi.com/friedmann77) oldalon vagy [PayPal-on](https://www.paypal.me/friedmann77) keresztül támogathatod.
