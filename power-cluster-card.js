@@ -29,6 +29,7 @@ class PowerClusterCard extends HTMLElement {
     this._lastLayoutKey = null;
     if (this.content) {
       this.applyShadowSetting();
+      this.applyTitleLabel();
       if (this._hass) {
         this.updateValues();
       }
@@ -37,6 +38,15 @@ class PowerClusterCard extends HTMLElement {
 
   getCardSize() {
     return 6;
+  }
+
+  escapeXml(value) {
+    return String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   }
 
   normalizeLabel(raw, fallback, maxChars) {
@@ -160,7 +170,7 @@ class PowerClusterCard extends HTMLElement {
         const angle = this.valueToAngle(val, max);
         const pt = this.polarToCartesian(cx, cy, radius, angle);
         const colorAttr = ratio >= 1.0 ? 'fill="#ff5252"' : ratio >= 0.8125 ? 'fill="#ffd54f"' : "";
-        return `<text x="${pt.x.toFixed(1)}" y="${(pt.y + 6.5).toFixed(1)}" class="tick-text" font-size="19" ${colorAttr}>${k}</text>`;
+        return `<text x="${pt.x.toFixed(1)}" y="${(pt.y + 6.5).toFixed(1)}" class="tick-text" font-size="19" ${colorAttr}>${this.escapeXml(k)}</text>`;
       })
       .join("");
   }
@@ -183,10 +193,18 @@ class PowerClusterCard extends HTMLElement {
     }
   }
 
-  initializeCard() {
-    const shadow = this.attachShadow({ mode: "open" });
+  applyTitleLabel() {
+    if (!this.content || !this.config) return;
+    const titleEl = this.content.getElementById("title-label");
+    if (!titleEl) return;
     const titleText = this.normalizeLabel(this.config.title_label, "TOTAL LOAD", 18).toUpperCase();
     const titleSize = titleText.length > 14 ? 14.5 : titleText.length > 10 ? 16.5 : 18;
+    titleEl.setAttribute("font-size", String(titleSize));
+    titleEl.textContent = titleText;
+  }
+
+  initializeCard() {
+    const shadow = this.shadowRoot || this.attachShadow({ mode: "open" });
 
     shadow.innerHTML = `
       <style>
@@ -337,7 +355,7 @@ class PowerClusterCard extends HTMLElement {
               <polygon points="0,0 -7.5,-14 7.5,-14" fill="#ff5252" stroke="#1a0808" stroke-width="1.2"/>
             </g>
 
-            <text x="300" y="196" id="title-label" class="label-text" font-size="${titleSize}" fill="#90a4ae">${titleText}</text>
+            <text x="300" y="196" id="title-label" class="label-text" font-size="18" fill="#90a4ae"></text>
             <text x="300" y="218" class="scale-text" font-size="13">×1000 W</text>
 
             <g id="daily-min-box" style="display: none;">
@@ -371,6 +389,7 @@ class PowerClusterCard extends HTMLElement {
     `;
     this.content = shadow;
     this.applyShadowSetting();
+    this.applyTitleLabel();
   }
 
   getSubLabelFontSize(text) {
@@ -395,12 +414,12 @@ class PowerClusterCard extends HTMLElement {
           ${this.renderGradientArc(0, 0, 50, 6.5, 64)}
           ${subTicks}
 
-          <text x="0" y="${labelY}" class="label-text" font-size="${fontSize}">${label}</text>
+          <text x="0" y="${labelY}" id="label-${this.escapeXml(id)}" class="label-text" font-size="${fontSize}"></text>
 
           <rect x="-42" y="24" width="84" height="24" rx="6" fill="rgba(5,9,13,0.94)" stroke="rgba(255,255,255,0.18)" stroke-width="1"/>
-          <text x="0" y="41" id="val-${id}" class="digital-text" font-size="13.5">0 W</text>
+          <text x="0" y="41" id="val-${this.escapeXml(id)}" class="digital-text" font-size="13.5">0 W</text>
 
-          <g id="needle-${id}" class="sub-needle" transform="rotate(-125, 0, 0)">
+          <g id="needle-${this.escapeXml(id)}" class="sub-needle" transform="rotate(-125, 0, 0)">
             <polygon points="-2.6,0 0,-45 2.6,0" fill="url(#needle-warm)"/>
           </g>
           <circle cx="0" cy="0" r="7" fill="url(#hub-chrome)"/>
@@ -470,6 +489,13 @@ class PowerClusterCard extends HTMLElement {
         return this.renderSubGauge(g.id, g.label, cx, cy, g.max);
       })
       .join("");
+
+    for (const g of visibleGauges) {
+      const labelEl = this.content.getElementById(`label-${g.id}`);
+      if (labelEl) {
+        labelEl.textContent = g.label;
+      }
+    }
   }
 
   updateValues() {
